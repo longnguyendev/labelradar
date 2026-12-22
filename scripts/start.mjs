@@ -47,7 +47,7 @@ async function main() {
 
   if (process.env.SEED_DEMO === 'true') {
     log('Seed demo data (idempotent)...');
-    const seedStatus = runSync('pnpm', ['--filter', 'api', 'seed']);
+    const seedStatus = runSync('node', ['apps/api/dist-seed/prisma/seed.js']);
     if (seedStatus !== 0) {
       log('Seed failed, but the application will keep starting.');
     }

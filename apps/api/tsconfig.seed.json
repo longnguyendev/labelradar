@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist-seed",
+    "rootDir": ".",
+    "module": "commonjs",
+    "target": "ES2022",
+    "noEmit": false,
+    "incremental": false,
+    "sourceMap": false,
+    "declaration": false
+  },
+  "include": ["prisma/seed.ts"],
+  "exclude": ["node_modules", "dist", "dist-seed"]
+}

@@ -166,7 +166,7 @@ pnpm start
 
 Tạo một **PostgreSQL** standalone trong project mới:
 
-- Name: `labelradar-db` (tên này cũng là hostname nội bộ giữa các container).
+- Name: `labelradar-db`.
 - Database: `labelradar`
 - User: `labelradar`
 - Password: chuỗi ngẫu nhiên mạnh.
@@ -185,7 +185,8 @@ Tạo application từ GitHub public repository `https://github.com/longnguyende
 Environment variables:
 
 ```env
-DATABASE_URL=postgresql://labelradar:<password>@labelradar-db:5432/labelradar?schema=public
+# Lấy từ Coolify → database → Internal Database URL, đổi scheme thành postgresql:// và thêm ?schema=public
+DATABASE_URL=postgresql://labelradar:<password>@<internal-db-host>:5432/labelradar?schema=public
 JWT_SECRET=<chuỗi ngẫu nhiên >= 48 ký tự>
 COOKIE_SECURE=true
 SEED_DEMO=true

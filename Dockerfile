@@ -19,7 +19,11 @@ FROM deps AS build
 COPY . .
 RUN pnpm --filter api exec prisma generate \
   && pnpm --filter api build \
+  && pnpm --filter api exec tsc -p tsconfig.seed.json \
   && pnpm --filter web build
+
+FROM build AS production
+RUN pnpm prune --prod
 
 FROM base AS runner
 ENV NODE_ENV=production
@@ -27,7 +31,7 @@ ENV PORT=3000
 ENV API_PORT=4000
 
 WORKDIR /app
-COPY --from=build /app /app
+COPY --from=production /app /app
 
 EXPOSE 3000
 HEALTHCHECK --interval=20s --timeout=5s --start-period=40s --retries=5 \
