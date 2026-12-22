@@ -24,7 +24,7 @@ RUN pnpm --filter api exec prisma generate \
   && pnpm --filter web build
 
 FROM build AS production
-RUN pnpm prune --prod
+RUN CI=true pnpm prune --prod
 
 FROM base AS runner
 ENV NODE_ENV=production
