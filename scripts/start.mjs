@@ -1,9 +1,13 @@
 import { spawn, spawnSync } from 'node:child_process';
+import path from 'node:path';
 
 const cwd = process.cwd();
 
-function runSync(command, args) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit' });
+function runSync(command, args, workingDirectory = cwd) {
+  const result = spawnSync(command, args, {
+    cwd: workingDirectory,
+    stdio: 'inherit',
+  });
   if (result.error) throw result.error;
   return result.status ?? 1;
 }
@@ -32,14 +36,11 @@ async function waitForApi(url, attempts = 60) {
 
 async function main() {
   log('Applying database migrations...');
-  const migrateStatus = runSync('pnpm', [
-    '--filter',
-    'api',
-    'exec',
-    'prisma',
-    'migrate',
-    'deploy',
-  ]);
+  const migrateStatus = runSync(
+    'node',
+    ['node_modules/prisma/build/index.js', 'migrate', 'deploy'],
+    path.join(cwd, 'apps/api'),
+  );
   if (migrateStatus !== 0) {
     log('Migration failed. Stopping container.');
     process.exit(migrateStatus);
@@ -62,11 +63,15 @@ async function main() {
     stdio: 'inherit',
     env: { ...process.env, PORT: apiPort },
   });
-  const web = spawn('pnpm', ['--filter', 'web', 'start'], {
-    cwd,
-    stdio: 'inherit',
-    env: { ...process.env, PORT: webPort },
-  });
+  const web = spawn(
+    'node',
+    ['node_modules/next/dist/bin/next', 'start', '-p', webPort],
+    {
+      cwd: path.join(cwd, 'apps/web'),
+      stdio: 'inherit',
+      env: { ...process.env, PORT: webPort },
+    },
+  );
 
   let stopping = false;
   const shutdown = (signal = 'SIGTERM') => {
