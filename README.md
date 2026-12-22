@@ -1,5 +1,7 @@
 # LabelRadar — B2B Prospecting OS cho ngành tem nhãn
 
+**Đang chạy:** [https://labelradar.privatehub.dev](https://labelradar.privatehub.dev) · **Mã nguồn:** [github.com/longnguyendev/labelradar](https://github.com/longnguyendev/labelradar)
+
 Website nội bộ giúp đội Marketing / B2B Sales tự động hóa việc tìm kiếm khách hàng mới theo quy trình **3 tầng dữ liệu**:
 
 **Thương hiệu → Nhà máy gia công tại Việt Nam → Đầu mối & Cổng hợp tác**
@@ -60,10 +62,10 @@ Một container duy nhất chạy NestJS (port nội bộ `4000`) và Next.js (p
 
 ### Công nghệ
 
-- **Frontend**: Next.js 15.5, React 19, Tailwind CSS 3.4, TypeScript.
-- **Backend**: NestJS 11, Prisma 6, PostgreSQL 17, JWT trong cookie `HttpOnly`, bcrypt.
-- **Import**: `csv-parse`, `xlsx`, tự viết lớp chuẩn hóa tiêu đề tiếng Việt và diff theo khóa nghiệp vụ.
-- **Triển khai**: Dockerfile multi-stage, health check `/api/health`, chạy migration tự động khi container khởi động.
+- **Frontend**: Next.js 15.5.29, React 19, Tailwind CSS 3.4, TypeScript.
+- **Backend**: NestJS 11.1.18, Prisma 6, PostgreSQL 17, JWT trong cookie `HttpOnly`, bcrypt.
+- **Import**: `csv-parse` 7, SheetJS 0.20.3, tự viết lớp chuẩn hóa tiêu đề tiếng Việt và diff theo khóa nghiệp vụ.
+- **Triển khai**: Node 24, Dockerfile multi-stage, runtime chỉ còn production dependencies (không npm/pnpm/esbuild), health check nội bộ bằng Node, chạy migration tự động khi container khởi động.
 
 ## Mô hình dữ liệu
 
@@ -127,7 +129,7 @@ Tải file mẫu trực tiếp trong trang **Nhập liệu** hoặc qua `GET /ap
 
 ## Chạy local
 
-Yêu cầu: Node.js >= 20, pnpm 10, PostgreSQL 17 (hoặc dùng database Coolify).
+Yêu cầu: Node.js >= 20 (khuyến nghị 24), pnpm 10.34.5, PostgreSQL 17 (hoặc dùng database Coolify).
 
 ```bash
 pnpm install
@@ -162,6 +164,8 @@ pnpm start
 
 ## Triển khai trên Coolify
 
+Bản deploy hiện tại: project `labelradar`, ứng dụng `labelradar` (Next.js + NestJS trong một container), database `labelradar-db` (PostgreSQL 17), domain `https://labelradar.privatehub.dev` đi qua Cloudflare Tunnel. Image vượt qua bước quét lỗ hổng của Coolify ở chế độ Strict.
+
 ### 1. Database
 
 Tạo một **PostgreSQL** standalone trong project mới:
@@ -179,7 +183,7 @@ Tạo application từ GitHub public repository `https://github.com/longnguyende
 - Build pack: **Dockerfile**
 - Dockerfile: `/Dockerfile`
 - Port exposes: `3000`
-- Health check path: `/api/health` (hoặc `/login`)
+- Tắt **Health check** của Coolify để dùng `HEALTHCHECK` trong Dockerfile. Image cố ý không chứa `curl`/`wget`/npm/pnpm; Dockerfile tự kiểm tra `http://127.0.0.1:3000/api/health` bằng Node.
 - Domain: trỏ tới server Coolify đang chạy (ví dụ `https://labelradar.privatehub.dev`).
 
 Environment variables:
@@ -198,6 +202,16 @@ Sau lần deploy đầu tiên:
 1. Đăng nhập, đổi mật khẩu tài khoản quản lý.
 2. Đặt `SEED_DEMO=false` để không seed lại nếu database bị làm trống.
 3. Xóa / thay dữ liệu mẫu bằng import thật.
+
+### 3. Cloudflare Tunnel (nếu domain đi qua tunnel)
+
+Thêm Public Hostname trong Cloudflare Zero Trust:
+
+- Subdomain: `labelradar`
+- Domain: `privatehub.dev`
+- Service: sao chép đúng giá trị đang dùng cho `harness.privatehub.dev` (thường là `http://coolify:80` hoặc `http://localhost:80`).
+
+Kiểm tra: `https://labelradar.privatehub.dev/login` phải trả về trang đăng nhập LabelRadar, không còn trang `503 Site not available`.
 
 ### Kiểm tra sau deploy
 
