@@ -160,7 +160,7 @@ pnpm start
 | Nhân viên | `quan@labelradar.vn` | `Demo@12345` |
 | Nhân viên | `lan@labelradar.vn` | `Demo@12345` |
 
-> Đổi mật khẩu admin ngay sau khi triển khai. Seed tự bỏ qua nếu database đã có thương hiệu. Reset dữ liệu mẫu (xóa toàn bộ nghiệp vụ): `FORCE_RESEED=true pnpm db:seed` — **chỉ dùng ở môi trường demo**.
+> **Chỉ dùng cho local/demo.** Bản production tại `https://labelradar.privatehub.dev` đã được xoay vòng mật khẩu cho cả ba tài khoản và đặt `SEED_DEMO=false`; các mật khẩu trong bảng trên không còn đăng nhập được. Seed tự bỏ qua nếu database đã có thương hiệu. Reset dữ liệu mẫu (xóa toàn bộ nghiệp vụ): `FORCE_RESEED=true pnpm db:seed` — **chỉ dùng ở môi trường demo**.
 
 ## Triển khai trên Coolify
 
