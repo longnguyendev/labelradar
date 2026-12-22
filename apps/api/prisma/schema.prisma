@@ -1,0 +1,287 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EXECUTIVE
+}
+
+enum Industry {
+  APPAREL
+  FOOTWEAR
+  BOTH
+}
+
+enum VnPresenceType {
+  DIRECT_FACTORY
+  OEM_ODM_OUTSOURCING
+  SOURCING_OFFICE
+  UNVERIFIED
+}
+
+enum PriorityTrack {
+  DIRECT_VENDOR_PORTAL
+  FACTORY_FIRST_PITCH
+  WATCHLIST
+}
+
+enum BrandStatus {
+  NEW
+  MAPPED
+  CONTACTED
+  REPLIED
+  RFQ
+  WON
+  PAUSED
+}
+
+enum FactoryStatus {
+  ACTIVE
+  VERIFYING
+  PAUSED
+}
+
+enum ContactConfidence {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum Channel {
+  EMAIL
+  LINKEDIN
+  PORTAL
+  CALL
+}
+
+enum TargetType {
+  BRAND
+  FACTORY
+  CONTACT
+}
+
+enum EntityType {
+  BRAND
+  FACTORY
+}
+
+enum ImportType {
+  BRANDS
+  FACTORIES
+  CONTACTS
+}
+
+enum ImportStatus {
+  PREVIEWED
+  COMMITTED
+  CANCELLED
+}
+
+enum PortalStatus {
+  NOT_STARTED
+  PREPARING
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum FactoryRole {
+  TIER_1
+  TIER_2
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  fullName     String   @map("full_name")
+  role         Role     @default(EXECUTIVE)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  assignedBrands Brand[]       @relation("BrandAssignee")
+  activities     Activity[]
+  imports        ImportBatch[]
+
+  @@map("users")
+}
+
+model Brand {
+  id                 String         @id @default(cuid())
+  slug               String         @unique
+  name               String
+  industry           Industry       @default(APPAREL)
+  segment            String?
+  country            String?
+  vnPresenceType     VnPresenceType @default(UNVERIFIED) @map("vn_presence_type")
+  supplierPortalUrl  String?        @map("supplier_portal_url")
+  firstSeenMonth     String         @map("first_seen_month")
+  lastVerifiedMonth  String?        @map("last_verified_month")
+  sourceUrl          String?        @map("source_url")
+  priorityTrack      PriorityTrack  @default(WATCHLIST) @map("priority_track")
+  priorityApproved   Boolean        @default(false) @map("priority_approved")
+  priorityApprovedAt DateTime?      @map("priority_approved_at")
+  status             BrandStatus    @default(NEW)
+  assignedToId       String?        @map("assigned_to_id")
+  notes              String?
+  isNewThisMonth     Boolean        @default(false) @map("is_new_this_month")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  assignedTo User?           @relation("BrandAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  factories  BrandFactory[]
+  contacts   Contact[]
+  portal     PartnerPortal?
+
+  @@index([firstSeenMonth])
+  @@index([status])
+  @@index([assignedToId])
+  @@map("brands")
+}
+
+model Factory {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  taxCode        String?       @unique @map("tax_code")
+  name           String
+  province       String
+  industrialPark String?       @map("industrial_park")
+  certifications String[]      @default([])
+  labelTypesFit  String[]      @default([]) @map("label_types_fit")
+  status         FactoryStatus @default(ACTIVE)
+  sourceUrl      String?       @map("source_url")
+  notes          String?
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  brands   BrandFactory[]
+  contacts Contact[]
+
+  @@index([province])
+  @@map("factories")
+}
+
+model BrandFactory {
+  id                    String      @id @default(cuid())
+  brandId               String      @map("brand_id")
+  factoryId             String      @map("factory_id")
+  relationshipSourceUrl String?     @map("relationship_source_url")
+  verifiedAt            DateTime?   @map("verified_at")
+  role                  FactoryRole @default(TIER_1)
+  labelOpportunity      String?     @map("label_opportunity")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  brand   Brand   @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  factory Factory @relation(fields: [factoryId], references: [id], onDelete: Cascade)
+
+  @@unique([brandId, factoryId])
+  @@index([factoryId])
+  @@map("brand_factories")
+}
+
+model Contact {
+  id             String            @id @default(cuid())
+  factoryId      String?           @map("factory_id")
+  brandId        String?           @map("brand_id")
+  fullName       String            @map("full_name")
+  role           String?
+  email          String?
+  phone          String?
+  linkedinUrl    String?           @map("linkedin_url")
+  sourceUrl      String?           @map("source_url")
+  confidence     ContactConfidence @default(LOW)
+  isVerified     Boolean           @default(false) @map("is_verified")
+  track          PriorityTrack     @default(WATCHLIST)
+  verifiedDate   DateTime?         @map("verified_date")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  factory Factory? @relation(fields: [factoryId], references: [id], onDelete: SetNull)
+  brand   Brand?   @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  @@index([brandId])
+  @@index([factoryId])
+  @@map("contacts")
+}
+
+model Activity {
+  id               String     @id @default(cuid())
+  targetType       TargetType @map("target_type")
+  targetId         String     @map("target_id")
+  userId           String     @map("user_id")
+  channel          Channel
+  stage            String
+  note             String?
+  nextFollowUpDate DateTime?  @map("next_follow_up_date")
+  createdAt        DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId])
+  @@index([nextFollowUpDate])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("activities")
+}
+
+model PartnerPortal {
+  id          String       @id @default(cuid())
+  brandId     String       @unique @map("brand_id")
+  portalUrl   String?      @map("portal_url")
+  sourcingType String?     @map("sourcing_type")
+  checklist   Json         @default("[]")
+  deadline    DateTime?
+  status      PortalStatus @default(NOT_STARTED)
+  notes       String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  brand Brand @relation(fields: [brandId], references: [id], onDelete: Cascade)
+
+  @@map("partner_portals")
+}
+
+model MonthlySnapshot {
+  id              String   @id @default(cuid())
+  month           String   @unique
+  totalBrands     Int      @map("total_brands")
+  newBrandsCount  Int      @map("new_brands_count")
+  totalFactories  Int      @map("total_factories")
+  totalContacts   Int      @map("total_contacts")
+  validContacts   Int      @default(0) @map("valid_contacts")
+  outreachSent    Int      @map("outreach_sent")
+  replies         Int
+  rfqCount        Int      @map("rfq_count")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("monthly_snapshots")
+}
+
+model ImportBatch {
+  id          String       @id @default(cuid())
+  type        ImportType
+  month       String
+  fileName    String?      @map("file_name")
+  status      ImportStatus @default(PREVIEWED)
+  summary     Json
+  rows        Json
+  rowCount    Int          @map("row_count")
+  createdById String       @map("created_by_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  committedAt DateTime?    @map("committed_at")
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@map("import_batches")
+}
