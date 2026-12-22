@@ -11,8 +11,31 @@
     "db:migrate": "pnpm --filter api prisma migrate deploy",
     "db:seed": "pnpm --filter api seed"
   },
-  "packageManager": "pnpm@10.15.0",
+  "packageManager": "pnpm@10.34.5",
   "engines": {
     "node": ">=20"
+  },
+  "pnpm": {
+    "overrides": {
+      "ajv": "8.18.0",
+      "brace-expansion": "2.1.7",
+      "cross-spawn": "7.1.1",
+      "csv-parse": "7.0.2",
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1",
+      "file-type": "21.3.2",
+      "ip-address": "10.7.4",
+      "lodash": "4.18.1",
+      "multer": "2.5.0",
+      "path-to-regexp": "8.4.0",
+      "picomatch": "4.0.4",
+      "postcss": "8.5.23",
+      "postcss-selector-parser": "7.1.6",
+      "semver": "7.8.6",
+      "sharp": "0.35.5",
+      "tar": "7.5.24",
+      "webpack": "5.104.1",
+      "ws": "8.23.4"
+    }
   }
 }
